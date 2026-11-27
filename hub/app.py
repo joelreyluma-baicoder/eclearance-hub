@@ -223,6 +223,12 @@ def create_app(db_path=None):
         return jsonify({"valid": True, "student": result["name"],
                         "student_id": slips.mask_id(payload["sid"])})
 
+    @app.get("/sw.js")
+    def service_worker():
+        resp = app.send_static_file("sw.js")
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
     @app.get("/")
     def index():
         return app.send_static_file("index.html")

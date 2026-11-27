@@ -8,3 +8,4 @@ drop/
 rejected/
 *.png
 .pytest_cache/
+!hub/static/icons/*.png

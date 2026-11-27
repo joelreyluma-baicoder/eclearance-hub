@@ -241,3 +241,6 @@ document.querySelectorAll(".dl").forEach((btn) => {
 if (token) {
   showHome().catch(() => clearSession());
 }
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => { /* app works without it */ });
+}
