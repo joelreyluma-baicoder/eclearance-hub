@@ -1,0 +1,119 @@
+"""The Hub REST API (R7, R12). Run from the project root:  python -m hub.app"""
+import logging
+import re
+from functools import wraps
+
+from flask import Flask, g, jsonify, request
+from werkzeug.exceptions import HTTPException
+
+from hub import db, users
+
+log = logging.getLogger("hub")
+STUDENT_ID_RE = re.compile(r"^\d{4}-\d{5}$")
+
+
+def create_app(db_path=None):
+    app = Flask(__name__)
+    app.config["DB_PATH"] = db_path or db.DB_PATH
+
+    # ---------- helpers ----------
+
+    def get_db():
+        if "db" not in g:
+            g.db = db.get_connection(app.config["DB_PATH"])
+            users.init_users(g.db)
+        return g.db
+
+    @app.teardown_appcontext
+    def close_db(_exc):
+        conn = g.pop("db", None)
+        if conn is not None:
+            conn.close()
+
+    def error(status, message):
+        return jsonify({"error": message}), status
+
+    def require_auth(*allowed_roles):
+        """401 if not logged in, 403 if the role is not allowed."""
+        def decorator(view):
+            @wraps(view)
+            def wrapper(*args, **kwargs):
+                header = request.headers.get("Authorization", "")
+                if not header.startswith("Bearer ") or len(header) < 8:
+                    return error(401, "login required")
+                user = users.user_for_token(get_db(), header[7:])
+                if user is None:
+                    return error(401, "invalid or expired token")
+                if allowed_roles and user["role"] not in allowed_roles:
+                    return error(403, "your role is not allowed to do this")
+                g.user = user
+                g.token = header[7:]
+                return view(*args, **kwargs)
+            return wrapper
+        return decorator
+
+    # ---------- endpoints ----------
+
+    @app.get("/api/v1/health")
+    def health():
+        return jsonify({"status": "ok"})
+
+    @app.post("/api/v1/login")
+    def login():
+        body = request.get_json(silent=True)
+        if (not isinstance(body, dict)
+                or not isinstance(body.get("username"), str)
+                or not isinstance(body.get("password"), str)
+                or not 1 <= len(body["username"]) <= 64
+                or not 1 <= len(body["password"]) <= 200):
+            return error(400, "send JSON: {\"username\": \"...\", \"password\": \"...\"}")
+        conn = get_db()
+        user = users.authenticate(conn, body["username"], body["password"])
+        if user is None:
+            return error(401, "invalid credentials")  # same message for wrong user or password
+        token, expires = users.create_session(conn, user["id"])
+        return jsonify({"token": token, "expires_at": expires, "role": user["role"]})
+
+    @app.post("/api/v1/logout")
+    @require_auth()
+    def logout():
+        users.delete_session(get_db(), g.token)
+        return "", 204
+
+    @app.get("/api/v1/me")
+    @require_auth()
+    def me():
+        u = g.user
+        return jsonify({"username": u["username"], "role": u["role"],
+                        "student_id": u["student_id"], "office": u["office"]})
+
+    @app.get("/api/v1/clearance/<student_id>")
+    @require_auth("student", "staff", "admin")
+    def clearance(student_id):
+        if not STUDENT_ID_RE.fullmatch(student_id):
+            return error(400, "student_id must look like 2026-12345")
+        # Broken-access-control guard: a student may only read their OWN record
+        if g.user["role"] == "student" and g.user["student_id"] != student_id:
+            return error(403, "you may only view your own clearance")
+        result = db.get_student_status(get_db(), student_id)
+        if result is None:
+            return error(404, "student not found")
+        return jsonify(result)
+
+    # ---------- safe error handling ----------
+
+    @app.errorhandler(HTTPException)
+    def http_error(exc):
+        return error(exc.code, exc.name.lower())
+
+    @app.errorhandler(Exception)
+    def unexpected(exc):
+        log.exception("Unhandled error")          # details go to the log...
+        return error(500, "internal server error")  # ...users get a minimal message
+
+    return app
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    create_app().run(host="127.0.0.1", port=5000, debug=False)
