@@ -91,7 +91,7 @@ def import_library(path, master):
     _check_file(path)
     try:
         root = ET.parse(path).getroot()
-    except ET.ParseError as exc:
+    except (ET.ParseError, ValueError) as exc:
         raise FileRejected(f"library XML is not well-formed: {exc}")
 
     accepted, rejected, seen = [], [], set()

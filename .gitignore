@@ -7,3 +7,4 @@ archive/
 drop/
 rejected/
 *.png
+.pytest_cache/
