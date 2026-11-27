@@ -17,6 +17,7 @@
 
   <main>
     <p id="message" role="alert" hidden></p>
+    <p id="notice" hidden></p>
 
     <section id="loginView">
       <h2>Log in</h2>
@@ -39,9 +40,67 @@
       <div><img id="slipImg" alt="Signed clearance slip QR code" hidden></div>
     </section>
 
-    <section id="otherView" hidden>
-      <h2 id="otherTitle"></h2>
-      <p>The staff and admin screens are built in part 2.</p>
+    <section id="staffView" hidden>
+      <h2 id="staffTitle"></h2>
+
+      <h3>Current holds</h3>
+      <button id="refreshHolds" type="button">Refresh</button>
+      <table>
+        <thead><tr><th>Student</th><th>Name</th><th>Office</th><th>Reason</th></tr></thead>
+        <tbody id="holdRows"></tbody>
+      </table>
+
+      <h3>Sign off or place a hold</h3>
+      <form id="signForm">
+        <label>Student number <input id="signStudent" placeholder="2026-12345" pattern="\d{4}-\d{5}" required></label>
+        <label>Office
+          <select id="signOffice" required>
+            <option value="registrar">registrar</option>
+            <option value="library">library</option>
+            <option value="accounting">accounting</option>
+            <option value="student_affairs">student_affairs</option>
+          </select>
+        </label>
+        <label>Status
+          <select id="signStatus" required>
+            <option value="CLEARED">CLEARED</option>
+            <option value="HOLD">HOLD</option>
+          </select>
+        </label>
+        <label>Reason <input id="signReason" required minlength="3" maxlength="200"></label>
+        <button type="submit">Save</button>
+      </form>
+
+      <h3>Verify a clearance slip</h3>
+      <form id="verifyForm">
+        <label>Slip token <input id="verifyToken" required maxlength="1000"></label>
+        <button type="submit">Verify</button>
+      </form>
+    </section>
+
+    <section id="adminView" hidden>
+      <h3>Reports</h3>
+      <label>Office
+        <select id="reportOffice">
+          <option value="">all offices</option>
+          <option value="registrar">registrar</option>
+          <option value="library">library</option>
+          <option value="accounting">accounting</option>
+          <option value="student_affairs">student_affairs</option>
+        </select>
+      </label>
+      <p>
+        <button type="button" data-format="csv" class="dl">Download CSV</button>
+        <button type="button" data-format="json" class="dl">Download JSON</button>
+        <button type="button" data-format="xml" class="dl">Download XML</button>
+      </p>
+
+      <h3>Audit log</h3>
+      <button id="refreshAudit" type="button">Refresh</button>
+      <table>
+        <thead><tr><th>Time</th><th>Who</th><th>Student</th><th>Office</th><th>Change</th><th>Reason</th></tr></thead>
+        <tbody id="auditRows"></tbody>
+      </table>
     </section>
   </main>
 
