@@ -6,3 +6,4 @@ logs/
 archive/
 drop/
 rejected/
+*.png

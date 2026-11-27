@@ -10,7 +10,7 @@ from datetime import date
 
 from hub import deadline
 
-from hub import db, reports, users
+from hub import db, reports, slips, users
 
 log = logging.getLogger("hub")
 STUDENT_ID_RE = re.compile(r"^\d{4}-\d{5}$")
@@ -179,6 +179,43 @@ def create_app(db_path=None):
         log.info("%s exported %s report (%s)", g.user["username"], office or "all", fmt)
         return Response(body, mimetype=mimetype, headers={
             "Content-Disposition": f"attachment; filename=holds.{fmt}"})
+
+    @app.get("/api/v1/slip/<student_id>")
+    @require_auth("student", "staff", "admin")
+    def issue_slip(student_id):
+        if not STUDENT_ID_RE.fullmatch(student_id):
+            return error(400, "student_id must look like 2026-12345")
+        if g.user["role"] == "student" and g.user["student_id"] != student_id:
+            return error(403, "you may only get your own slip")
+        result = db.get_student_status(get_db(), student_id)
+        if result is None:
+            return error(404, "student not found")
+        if result["overall"] != "CLEARED":
+            return error(409, "a slip can only be issued when every office is CLEARED")
+        token, payload = slips.issue(student_id)
+        log.info("%s issued a slip for %s", g.user["username"], student_id)
+        if request.args.get("format") == "png":
+            return Response(slips.qr_png(token), mimetype="image/png")
+        return jsonify({"student_id": student_id, "token": token,
+                        "expires_at": payload["exp"]})
+
+    @app.post("/api/v1/slip/verify")
+    @require_auth("staff", "admin")
+    def verify_slip():
+        body = request.get_json(silent=True)
+        if (not isinstance(body, dict) or not isinstance(body.get("token"), str)
+                or not 1 <= len(body["token"]) <= 1000):
+            return error(400, 'send JSON: {"token": "..."}')
+        try:
+            payload = slips.verify(body["token"])
+        except slips.SlipError as exc:
+            return error(400, str(exc))
+        # The slip is only as good as the student's status RIGHT NOW
+        result = db.get_student_status(get_db(), payload["sid"])
+        if result is None or result["overall"] != "CLEARED":
+            return jsonify({"valid": False, "reason": "student is no longer fully cleared"})
+        return jsonify({"valid": True, "student": result["name"],
+                        "student_id": slips.mask_id(payload["sid"])})
 
     # ---------- safe error handling ----------
 
