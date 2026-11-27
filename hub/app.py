@@ -100,6 +100,53 @@ def create_app(db_path=None):
             return error(404, "student not found")
         return jsonify(result)
 
+
+    @app.post("/api/v1/clearance/<student_id>/<office>")
+    @require_auth("staff", "admin")
+    def set_office_status(student_id, office):
+        if not STUDENT_ID_RE.fullmatch(student_id):
+            return error(400, "student_id must look like 2026-12345")
+        if office not in db.OFFICES:
+            return error(400, f"office must be one of {db.OFFICES}")
+        # Broken-access-control guard: staff may only change THEIR OWN office
+        if g.user["role"] == "staff" and g.user["office"] != office:
+            return error(403, "you may only change your own office")
+        body = request.get_json(silent=True)
+        if (not isinstance(body, dict)
+                or body.get("status") not in db.STATUSES
+                or not isinstance(body.get("reason"), str)
+                or not 3 <= len(body["reason"].strip()) <= 200):
+            return error(400, 'send JSON: {"status": "CLEARED" or "HOLD", "reason": "3-200 characters"}')
+        conn = get_db()
+        if not db.student_exists(conn, student_id):
+            return error(404, "student not found")
+        old = db.set_clearance(conn, student_id, office, body["status"],
+                               body["reason"].strip(), g.user["username"], g.user["role"])
+        log.info("%s set %s/%s to %s", g.user["username"], student_id, office, body["status"])
+        return jsonify({"student_id": student_id, "office": office,
+                        "old_status": old, "new_status": body["status"]})
+
+    @app.get("/api/v1/holds")
+    @require_auth("staff", "admin")
+    def holds():
+        office = request.args.get("office")
+        if g.user["role"] == "staff":
+            office = g.user["office"]  # staff only ever see their own office
+        if office is not None and office not in db.OFFICES:
+            return error(400, f"office must be one of {db.OFFICES}")
+        return jsonify({"office": office, "holds": db.list_holds(get_db(), office)})
+
+    @app.get("/api/v1/audit")
+    @require_auth("admin")
+    def audit():
+        try:
+            limit = int(request.args.get("limit", 100))
+        except ValueError:
+            return error(400, "limit must be a whole number")
+        if not 1 <= limit <= 500:
+            return error(400, "limit must be between 1 and 500")
+        return jsonify({"entries": db.get_audit(get_db(), limit)})
+        
     # ---------- safe error handling ----------
 
     @app.errorhandler(HTTPException)
