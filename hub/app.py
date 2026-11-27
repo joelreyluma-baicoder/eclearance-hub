@@ -3,14 +3,14 @@ import logging
 import re
 from functools import wraps
 
-from flask import Flask, g, jsonify, request
+from flask import Flask, Response, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from datetime import date
 
 from hub import deadline
 
-from hub import db, users
+from hub import db, reports, users
 
 log = logging.getLogger("hub")
 STUDENT_ID_RE = re.compile(r"^\d{4}-\d{5}$")
@@ -163,6 +163,22 @@ def create_app(db_path=None):
             return error(400, "working_days must be 1-60 and start must look like 2026-12-01")
         return jsonify({"start": start.isoformat(), "working_days": days,
                         "deadline": result.isoformat()})
+
+    @app.get("/api/v1/report")
+    @require_auth("staff", "admin")
+    def report():
+        fmt = request.args.get("format", "json")
+        if fmt not in reports.FORMATS:
+            return error(400, f"format must be one of {reports.FORMATS}")
+        office = request.args.get("office")
+        if g.user["role"] == "staff":
+            office = g.user["office"]  # staff only ever export their own office
+        if office is not None and office not in db.OFFICES:
+            return error(400, f"office must be one of {db.OFFICES}")
+        body, mimetype = reports.render(fmt, db.list_holds(get_db(), office))
+        log.info("%s exported %s report (%s)", g.user["username"], office or "all", fmt)
+        return Response(body, mimetype=mimetype, headers={
+            "Content-Disposition": f"attachment; filename=holds.{fmt}"})
 
     # ---------- safe error handling ----------
 
