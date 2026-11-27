@@ -6,6 +6,10 @@ from functools import wraps
 from flask import Flask, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
+from datetime import date
+
+from hub import deadline
+
 from hub import db, users
 
 log = logging.getLogger("hub")
@@ -146,7 +150,20 @@ def create_app(db_path=None):
         if not 1 <= limit <= 500:
             return error(400, "limit must be between 1 and 500")
         return jsonify({"entries": db.get_audit(get_db(), limit)})
-        
+
+    @app.get("/api/v1/deadline")
+    @require_auth()
+    def clearance_deadline():
+        try:
+            days = int(request.args.get("working_days", 5))
+            start_raw = request.args.get("start")
+            start = date.fromisoformat(start_raw) if start_raw else date.today()
+            result = deadline.add_working_days(start, days)
+        except ValueError:
+            return error(400, "working_days must be 1-60 and start must look like 2026-12-01")
+        return jsonify({"start": start.isoformat(), "working_days": days,
+                        "deadline": result.isoformat()})
+
     # ---------- safe error handling ----------
 
     @app.errorhandler(HTTPException)
