@@ -217,6 +217,21 @@ def create_app(db_path=None):
         return jsonify({"valid": True, "student": result["name"],
                         "student_id": slips.mask_id(payload["sid"])})
 
+    @app.get("/")
+    def index():
+        return app.send_static_file("index.html")
+
+    @app.after_request
+    def security_headers(resp):
+        resp.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' blob:; object-src 'none'; "
+            "base-uri 'none'; frame-ancestors 'none'")
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["Referrer-Policy"] = "no-referrer"
+        if request.path.startswith("/api/"):
+            resp.headers["Cache-Control"] = "no-store"
+        return resp
+
     # ---------- safe error handling ----------
 
     @app.errorhandler(HTTPException)

@@ -1,0 +1,18 @@
+:root { --bg:#ffffff; --fg:#1b1f24; --muted:#5b6570; --line:#d0d7de; --ok:#1a7f37; --hold:#cf222e; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#14181d; --fg:#e6edf3; --muted:#9aa5b1; --line:#30363d; --ok:#3fb950; --hold:#f85149; }
+}
+body { margin:0; font-family:system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+header { display:flex; justify-content:space-between; align-items:center; padding:12px 20px; border-bottom:1px solid var(--line); }
+header h1 { font-size:1.1rem; margin:0; }
+main { max-width:720px; margin:0 auto; padding:20px; }
+form { display:grid; gap:12px; max-width:320px; }
+label { display:grid; gap:4px; color:var(--muted); }
+input { padding:8px; font-size:1rem; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+button { padding:8px 14px; font-size:1rem; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); cursor:pointer; }
+table { width:100%; border-collapse:collapse; margin:12px 0; }
+th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
+.CLEARED { color:var(--ok); font-weight:600; }
+.HOLD { color:var(--hold); font-weight:600; }
+#message { padding:10px; border:1px solid var(--hold); border-radius:6px; color:var(--hold); }
+#slipImg { max-width:280px; width:100%; margin-top:12px; background:#fff; padding:8px; }

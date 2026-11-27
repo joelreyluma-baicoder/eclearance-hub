@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>eClearance Hub</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>eClearance Hub</h1>
+    <div id="who" hidden>
+      <span id="whoText"></span>
+      <button id="logoutBtn" type="button">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="message" role="alert" hidden></p>
+
+    <section id="loginView">
+      <h2>Log in</h2>
+      <form id="loginForm">
+        <label>Username <input id="username" autocomplete="username" required maxlength="64"></label>
+        <label>Password <input id="password" type="password" autocomplete="current-password" required maxlength="200"></label>
+        <button type="submit">Log in</button>
+      </form>
+    </section>
+
+    <section id="studentView" hidden>
+      <h2>My clearance</h2>
+      <p>Overall: <strong id="overall" class="badge"></strong></p>
+      <table>
+        <thead><tr><th>Office</th><th>Status</th><th>Reason</th></tr></thead>
+        <tbody id="officeRows"></tbody>
+      </table>
+      <h3>Clearance slip</h3>
+      <button id="slipBtn" type="button">Show my QR slip</button>
+      <div><img id="slipImg" alt="Signed clearance slip QR code" hidden></div>
+    </section>
+
+    <section id="otherView" hidden>
+      <h2 id="otherTitle"></h2>
+      <p>The staff and admin screens are built in part 2.</p>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
