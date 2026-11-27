@@ -175,7 +175,13 @@ def create_app(db_path=None):
             office = g.user["office"]  # staff only ever export their own office
         if office is not None and office not in db.OFFICES:
             return error(400, f"office must be one of {db.OFFICES}")
-        body, mimetype = reports.render(fmt, db.list_holds(get_db(), office))
+        masked = request.args.get("masked", "0")
+        if masked not in ("0", "1"):
+            return error(400, "masked must be 0 or 1")
+        rows = db.list_holds(get_db(), office)
+        if masked == "1":  # R16: posted reports show masked student IDs
+            rows = [{**h, "student_id": slips.mask_id(h["student_id"])} for h in rows]
+        body, mimetype = reports.render(fmt, rows)
         log.info("%s exported %s report (%s)", g.user["username"], office or "all", fmt)
         return Response(body, mimetype=mimetype, headers={
             "Content-Disposition": f"attachment; filename=holds.{fmt}"})
