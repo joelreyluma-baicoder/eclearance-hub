@@ -3,106 +3,250 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>eClearance Hub</title>
+  <title>DNSC e-Clearance Hub</title>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="manifest" href="/static/manifest.json">
-  <meta name="theme-color" content="#1a7f37">
+  <meta name="theme-color" content="#17803d">
 </head>
 <body>
-  <header>
-    <h1>eClearance Hub</h1>
-    <div id="who" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3"/>
+        <path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>DNSC e-Clearance Hub</span>
+    </div>
+    <div id="who" class="who" hidden>
       <span id="whoText"></span>
-      <button id="logoutBtn" type="button">Log out</button>
+      <button id="logoutBtn" type="button" class="btn ghost">Log out</button>
     </div>
   </header>
 
   <main>
-    <p id="message" role="alert" hidden></p>
-    <p id="notice" hidden></p>
+    <div id="message" class="toast error" role="alert" hidden></div>
+    <div id="notice" class="toast success" role="status" hidden></div>
 
-    <section id="loginView">
-      <h2>Log in</h2>
-      <form id="loginForm">
-        <label>Username <input id="username" autocomplete="username" required maxlength="64"></label>
-        <label>Password <input id="password" type="password" autocomplete="current-password" required maxlength="200"></label>
-        <button type="submit">Log in</button>
-      </form>
+    <!-- LOGIN -->
+    <section id="loginView" class="login">
+      <div class="login-brand">
+        <svg class="login-art" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2>One status for all four offices</h2>
+        <p>See what blocks your clearance, fix it, and show your QR slip. No more walking from office to office with a paper form.</p>
+      </div>
+      <div class="login-form">
+        <h2>Log in</h2>
+        <p class="lead">Students see their own clearance. Office staff update their own office.</p>
+        <form id="loginForm" class="stack">
+          <label>Username <input id="username" autocomplete="username" required maxlength="64"></label>
+          <label>Password <input id="password" type="password" autocomplete="current-password" required maxlength="200"></label>
+          <button type="submit" class="btn primary big">Log in</button>
+        </form>
+      </div>
     </section>
 
+    <!-- STUDENT -->
     <section id="studentView" hidden>
-      <h2>My clearance</h2>
-      <p>Overall: <strong id="overall" class="badge"></strong></p>
-      <table>
-        <thead><tr><th>Office</th><th>Status</th><th>Reason</th></tr></thead>
-        <tbody id="officeRows"></tbody>
-      </table>
-      <h3>Clearance slip</h3>
-      <button id="slipBtn" type="button">Show my QR slip</button>
-      <div><img id="slipImg" alt="Signed clearance slip QR code" hidden></div>
+      <div id="hero" class="hero">
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
+        <div class="hero-main">
+          <div class="hero-icon">
+            <svg id="heroOk" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3"/>
+              <path class="tick" d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg id="heroHold" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3"/>
+              <path d="M24 14v15M24 35v1" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="hero-text">
+            <p class="hero-name" id="heroName"></p>
+            <p class="idline">Student ID <strong id="heroId"></strong></p>
+            <h2 id="heroTitle"></h2>
+            <p id="heroSub"></p>
+          </div>
+        </div>
+        <div id="heroQr" class="hero-qr" hidden>
+          <img id="slipImg" alt="Signed clearance slip QR code">
+          <p>Show this to the office that asks for proof</p>
+        </div>
+      </div>
+
+      <div class="progress" id="progress" aria-hidden="true"></div>
+      <p class="progress-text" id="progressText"></p>
+
+      <h3>Your offices</h3>
+      <div id="officeCards" class="grid"></div>
+
+      <div class="slip">
+        <h3>Using your clearance slip</h3>
+        <ol class="steps">
+          <li>Get every office above to CLEARED.</li>
+          <li>Your QR slip then appears on the card at the top of this page.</li>
+          <li>Show it to the office that asks for proof. If they have no scanner, give them the code below.</li>
+          <li>Staff check it on their screen. It stops working if a new hold appears.</li>
+        </ol>
+        <p id="slipHint" class="muted"></p>
+        <div id="codeRow" class="code-row" hidden>
+          <input id="slipCode" readonly aria-label="Slip code">
+          <button id="copyBtn" type="button" class="btn">Copy code</button>
+        </div>
+      </div>
     </section>
 
+    <!-- STAFF AND ADMIN -->
     <section id="staffView" hidden>
       <h2 id="staffTitle"></h2>
+      <p id="staffIntro" class="lead"></p>
 
-      <h3>Current holds</h3>
-      <button id="refreshHolds" type="button">Refresh</button>
-      <table>
-        <thead><tr><th>Student</th><th>Name</th><th>Office</th><th>Reason</th></tr></thead>
-        <tbody id="holdRows"></tbody>
-      </table>
+      <div id="tabs" class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="holds" aria-selected="true">Holds</button>
+        <button type="button" role="tab" data-tab="lookup" aria-selected="false">Look up</button>
+        <button type="button" role="tab" data-tab="update" aria-selected="false">Update status</button>
+        <button type="button" role="tab" data-tab="verify" aria-selected="false">Verify slip</button>
+        <button type="button" role="tab" data-tab="reports" data-admin aria-selected="false" hidden>Reports</button>
+        <button type="button" role="tab" data-tab="audit" data-admin aria-selected="false" hidden>Audit log</button>
+      </div>
 
-      <h3>Sign off or place a hold</h3>
-      <form id="signForm">
-        <label>Student number <input id="signStudent" placeholder="2026-12345" pattern="\d{4}-\d{5}" required></label>
-        <label>Office
-          <select id="signOffice" required>
-            <option value="registrar">registrar</option>
-            <option value="library">library</option>
-            <option value="accounting">accounting</option>
-            <option value="student_affairs">student_affairs</option>
-          </select>
-        </label>
-        <label>Status
-          <select id="signStatus" required>
-            <option value="CLEARED">CLEARED</option>
-            <option value="HOLD">HOLD</option>
-          </select>
-        </label>
-        <label>Reason <input id="signReason" required minlength="3" maxlength="200"></label>
-        <button type="submit">Save</button>
-      </form>
+      <section id="panel-holds" role="tabpanel">
+        <p class="how"><strong>Students with a hold in <span id="holdScope"></span>.</strong> Click a student to update them. Cleared students are not listed here, so use Look up to find them.</p>
+        <div class="toolbar">
+          <button id="refreshHolds" type="button" class="btn">Refresh</button>
+          <span id="holdCount" class="muted"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Student ID</th><th>Name</th><th>Office</th><th>Reason</th></tr></thead>
+            <tbody id="holdRows"></tbody>
+          </table>
+        </div>
+      </section>
 
-      <h3>Verify a clearance slip</h3>
-      <form id="verifyForm">
-        <label>Slip token <input id="verifyToken" required maxlength="1000"></label>
-        <button type="submit">Verify</button>
-      </form>
-    </section>
+      <section id="panel-lookup" role="tabpanel" hidden>
+        <p class="how"><strong>See one student's full clearance.</strong> Type the student number to see every office and the overall result.</p>
+        <form id="lookupForm" class="inline-form">
+          <label class="grow">Student ID <input id="lookupId" placeholder="2026-12345" pattern="\d{4}-\d{5}" required></label>
+          <button type="submit" class="btn primary">Look up</button>
+        </form>
+        <div id="lookupResult"></div>
+      </section>
 
-    <section id="adminView" hidden>
-      <h3>Reports</h3>
-      <label>Office
-        <select id="reportOffice">
-          <option value="">all offices</option>
-          <option value="registrar">registrar</option>
-          <option value="library">library</option>
-          <option value="accounting">accounting</option>
-          <option value="student_affairs">student_affairs</option>
-        </select>
-      </label>
-      <p>
-        <button type="button" data-format="csv" class="dl">Download CSV</button>
-        <button type="button" data-format="json" class="dl">Download JSON</button>
-        <button type="button" data-format="xml" class="dl">Download XML</button>
-      </p>
+      <section id="panel-update" role="tabpanel" hidden>
+        <ol class="how">
+          <li>Enter the student ID.</li>
+          <li>Choose HOLD to block the student, or CLEARED to release them.</li>
+          <li>Write a reason. The student sees it.</li>
+          <li>Press Save. The change is recorded in the audit log.</li>
+        </ol>
+        <form id="signForm" class="stack narrow">
+          <label>Student ID <input id="signStudent" placeholder="2026-12345" pattern="\d{4}-\d{5}" required></label>
+          <label>Office
+            <select id="signOffice" required>
+              <option value="registrar">Registrar</option>
+              <option value="library">Library</option>
+              <option value="accounting">Accounting</option>
+              <option value="student_affairs">Student affairs</option>
+            </select>
+          </label>
+          <p id="officeNote" class="muted"></p>
+          <label>Status
+            <select id="signStatus" required>
+              <option value="CLEARED">CLEARED (release)</option>
+              <option value="HOLD">HOLD (block)</option>
+            </select>
+          </label>
+          <label>Reason <input id="signReason" required minlength="3" maxlength="200" placeholder="Example: Book returned"></label>
+          <button type="submit" class="btn primary">Save</button>
+        </form>
+      </section>
 
-      <h3>Audit log</h3>
-      <button id="refreshAudit" type="button">Refresh</button>
-      <table>
-        <thead><tr><th>Time</th><th>Who</th><th>Student</th><th>Office</th><th>Change</th><th>Reason</th></tr></thead>
-        <tbody id="auditRows"></tbody>
-      </table>
+      <section id="panel-verify" role="tabpanel" hidden>
+        <ol class="how">
+          <li>The student shows the QR slip on their phone.</li>
+          <li>Press Scan with camera and hold the QR inside the frame. You can also paste the slip code.</li>
+          <li>Green means the student is cleared right now.</li>
+        </ol>
+
+        <div class="scan-cta">
+          <button id="scanBtn" type="button" class="btn primary big">Scan with camera</button>
+          <span class="muted">Works with a laptop or phone camera. A USB scanner also works in the code box below.</span>
+        </div>
+
+        <div id="scanner" class="scanner" hidden>
+          <video id="scanVideo" playsinline muted></video>
+          <div class="scan-frame">
+            <span class="corner tl"></span><span class="corner tr"></span>
+            <span class="corner bl"></span><span class="corner br"></span>
+            <span class="scan-line"></span>
+          </div>
+          <div class="scan-bar">
+            <span id="scanHelp">Hold the QR code inside the frame.</span>
+            <button id="scanStop" type="button" class="btn">Stop camera</button>
+          </div>
+        </div>
+
+        <p class="or">or paste the slip code</p>
+        <form id="verifyForm" class="inline-form">
+          <label class="grow">Slip code <input id="verifyToken" required maxlength="1000" autocomplete="off"></label>
+          <button type="submit" class="btn primary">Verify</button>
+        </form>
+
+        <div id="verifyResult" class="result" hidden>
+          <div class="confetti" id="verifyConfetti" aria-hidden="true"></div>
+          <div class="result-icon">
+            <svg id="resOk" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3"/>
+              <path class="tick" d="M14 25l7 7 13-15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg id="resBad" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3"/>
+              <path d="M17 17l14 14M31 17L17 31" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="result-text">
+            <h3 id="resTitle"></h3>
+            <p id="resDetail"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-reports" role="tabpanel" hidden>
+        <p class="how"><strong>Download the list of students on HOLD.</strong> Choose an office and a format. Turn on masking for any report that will be posted.</p>
+        <div class="stack narrow">
+          <label>Office
+            <select id="reportOffice">
+              <option value="">All offices</option>
+              <option value="registrar">Registrar</option>
+              <option value="library">Library</option>
+              <option value="accounting">Accounting</option>
+              <option value="student_affairs">Student affairs</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="maskIds"> Hide most of each student ID (for posted reports)</label>
+        </div>
+        <p>
+          <button type="button" data-format="csv" class="btn dl">Download CSV</button>
+          <button type="button" data-format="json" class="btn dl">Download JSON</button>
+          <button type="button" data-format="xml" class="btn dl">Download XML</button>
+        </p>
+      </section>
+
+      <section id="panel-audit" role="tabpanel" hidden>
+        <p class="how"><strong>Every sign-off and hold, newest first.</strong> It shows who changed what, and when.</p>
+        <div class="toolbar">
+          <button id="refreshAudit" type="button" class="btn">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Who</th><th>Student ID</th><th>Office</th><th>Change</th><th>Reason</th></tr></thead>
+            <tbody id="auditRows"></tbody>
+          </table>
+        </div>
+      </section>
     </section>
   </main>
 
