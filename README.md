@@ -68,8 +68,12 @@ Use separate terminals (each with the venv activated).
 **1. Mock Registrar API** (from the `starter_kit` folder):
 
 ```
+
+cd "$env:USERPROFILE\Dropbox\PC\Desktop\eclearance-hub"
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\venv\Scripts\Activate.ps1
 cd starter_kit
-$env:REGISTRAR_API_KEY="<same value as in your .env>"
+$env:REGISTRAR_API_KEY="my-dev-key"
 python registrar_mock_api.py
 ```
 
@@ -92,6 +96,9 @@ python -m hub.create_user <username> admin
 **4. Start the Hub server:**
 
 ```
+cd "$env:USERPROFILE\Dropbox\PC\Desktop\eclearance-hub"
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\venv\Scripts\Activate.ps1
 python -m hub.app
 ```
 
@@ -109,6 +116,9 @@ Register-ScheduledTask -TaskName "eClearance Daily Import" -Action $action -Trig
 ## Tests
 
 ```
+cd "$env:USERPROFILE\Dropbox\PC\Desktop\eclearance-hub"
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\venv\Scripts\Activate.ps1
 python -m pytest -v
 ```
 
